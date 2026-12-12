@@ -217,6 +217,23 @@ class AuthAndPermsTest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["seats_available"], 120)
 
+    def test_add_seats_rejects_invalid_values(self):
+        event = self._create_event_as_admin("EVT-111", seats_available=80)
+        for seats in (0, -1, 1.5, "not-an-integer"):
+            with self.subTest(seats=seats):
+                response = self.client.post(
+                    f"{self.events_url}{event['id']}/add-seats/",
+                    {"seats": seats},
+                    format="json",
+                )
+                self.assertEqual(
+                    response.status_code, status.HTTP_400_BAD_REQUEST
+                )
+        event_response = self.client.get(
+            f"{self.events_url}{event['id']}/"
+        )
+        self.assertEqual(event_response.data["seats_available"], 80)
+
     def test_unauthenticated_user_cannot_modify_events(self):
         event = self._create_event_as_admin("EVT-109")
         self.client.credentials()
