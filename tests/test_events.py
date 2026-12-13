@@ -171,3 +171,14 @@ class EventsListingAndSearchTest(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(self._extract_codes(response.data), [])
+
+    def test_search_rejects_invalid_date_and_price(self):
+        for query_params in (
+            {"start_date": "not-a-date"},
+            {"min_price": "not-a-decimal"},
+        ):
+            with self.subTest(query_params=query_params):
+                response = self.client.get(self.search_url, query_params)
+                self.assertEqual(
+                    response.status_code, status.HTTP_400_BAD_REQUEST
+                )
