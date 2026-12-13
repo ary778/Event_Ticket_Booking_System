@@ -9,6 +9,8 @@ class AuthAndPermsTest(APITestCase):
     def setUp(self):
         self.register_url = "/api/auth/register/"
         self.login_url = "/api/auth/login/"
+        self.refresh_url = "/api/auth/token/refresh/"
+        self.current_user_url = "/api/auth/me/"
         self.events_url = "/api/events/"
         self.user_data = {
             "username": "testuser",
@@ -81,6 +83,35 @@ class AuthAndPermsTest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("access", response.data)
         self.assertIn("refresh", response.data)
+
+    def test_refresh_returns_access_token(self):
+        login_response = self.client.post(
+            self.login_url, self.user_data, format="json"
+        )
+        response = self.client.post(
+            self.refresh_url,
+            {"refresh": login_response.data["refresh"]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("access", response.data)
+
+    def test_current_user_returns_staff_role(self):
+        self._authenticate(**self.user_data)
+        response = self.client.get(self.current_user_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.data,
+            {"username": self.user_data["username"], "is_staff": False},
+        )
+
+        self._authenticate(**self.admin_data)
+        response = self.client.get(self.current_user_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.data,
+            {"username": self.admin_data["username"], "is_staff": True},
+        )
 
     def test_login_invalid_credentials_fails(self):
         invalid_credentials = [
