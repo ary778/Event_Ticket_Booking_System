@@ -5,7 +5,7 @@ from django.db import models
 
 
 class Event(models.Model):
-    event_code = models.CharField(max_length=50, unique=True, db_index=True)
+    event_code = models.CharField(max_length=50, unique=True)
     name = models.CharField(max_length=255)
     venue = models.CharField(max_length=255)
     category = models.CharField(max_length=100)
