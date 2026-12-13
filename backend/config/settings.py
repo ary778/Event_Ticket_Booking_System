@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'accounts',
     'events',
+    'bookings',
 ]
 
 REST_FRAMEWORK = {

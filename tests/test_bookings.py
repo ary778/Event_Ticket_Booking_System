@@ -113,6 +113,9 @@ class BookingsTest(APITestCase):
             {"tickets": 0},
             {"tickets": -2},
             {"tickets": "two"},
+            {"tickets": True},
+            {"tickets": 1.0},
+            {"tickets": "2"},
         ):
             with self.subTest(payload=invalid_payload):
                 response = self.client.post(
@@ -167,6 +170,13 @@ class BookingsTest(APITestCase):
 
         after_cancel_event = self.client.get(f"{self.events_url}{event['id']}/")
         self.assertEqual(after_cancel_event.data["seats_available"], 20)
+
+        repeated_cancel_res = self.client.post(
+            self._cancel_url(booking_id), format="json"
+        )
+        self.assertEqual(repeated_cancel_res.status_code, status.HTTP_200_OK)
+        final_event = self.client.get(f"{self.events_url}{event['id']}/")
+        self.assertEqual(final_event.data["seats_available"], 20)
 
     def test_other_user_cannot_cancel_someone_elses_booking(self):
         event = self._create_event_as_admin("EVT-BKG-106", seats_available=20)
