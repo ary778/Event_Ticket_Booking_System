@@ -5,6 +5,8 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from events.models import Event
+
 User = get_user_model()
 
 
@@ -99,10 +101,35 @@ class BookingsTest(APITestCase):
             self._book_url(event["id"]), {"tickets": 3}, format="json"
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["total_price"], "150.00")
+        self.assertEqual(response.data["status"], "confirmed")
 
         event_response = self.client.get(f"{self.events_url}{event['id']}/")
         self.assertEqual(event_response.status_code, status.HTTP_200_OK)
         self.assertEqual(event_response.data["seats_available"], 47)
+
+        Event.objects.filter(pk=event["id"]).update(ticket_price="99.00")
+        booking_response = self.client.get(self.my_bookings_url)
+        self.assertEqual(
+            booking_response.data[0]["total_price"],
+            "150.00",
+        )
+
+    def test_past_event_cannot_be_booked(self):
+        event = self._create_event_as_admin(
+            "EVT-BKG-107",
+            date_time=(timezone.now() - timedelta(minutes=1)).isoformat(),
+            seats_available=10,
+        )
+        self._authenticate(**self.user_data)
+
+        response = self.client.post(
+            self._book_url(event["id"]), {"tickets": 2}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        event_response = self.client.get(f"{self.events_url}{event['id']}/")
+        self.assertEqual(event_response.data["seats_available"], 10)
 
     def test_book_tickets_rejects_insufficient_seats_and_invalid_counts(self):
         event = self._create_event_as_admin("EVT-BKG-103", seats_available=2)
@@ -167,6 +194,7 @@ class BookingsTest(APITestCase):
             cancel_res.status_code,
             [status.HTTP_200_OK, status.HTTP_204_NO_CONTENT],
         )
+        self.assertEqual(cancel_res.data["status"], "cancelled")
 
         after_cancel_event = self.client.get(f"{self.events_url}{event['id']}/")
         self.assertEqual(after_cancel_event.data["seats_available"], 20)
@@ -174,9 +202,36 @@ class BookingsTest(APITestCase):
         repeated_cancel_res = self.client.post(
             self._cancel_url(booking_id), format="json"
         )
-        self.assertEqual(repeated_cancel_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            repeated_cancel_res.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
         final_event = self.client.get(f"{self.events_url}{event['id']}/")
         self.assertEqual(final_event.data["seats_available"], 20)
+
+    def test_booking_cannot_be_cancelled_after_event_starts(self):
+        event = self._create_event_as_admin("EVT-BKG-108", seats_available=20)
+        self._authenticate(**self.user_data)
+        booking_res = self.client.post(
+            self._book_url(event["id"]), {"tickets": 4}, format="json"
+        )
+        self.assertEqual(booking_res.status_code, status.HTTP_201_CREATED)
+
+        Event.objects.filter(pk=event["id"]).update(
+            date_time=timezone.now() - timedelta(seconds=1)
+        )
+        cancel_res = self.client.post(
+            self._cancel_url(booking_res.data["id"]), format="json"
+        )
+
+        self.assertEqual(
+            cancel_res.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        booking_response = self.client.get(self.my_bookings_url)
+        self.assertEqual(booking_response.data[0]["status"], "confirmed")
+        event_response = self.client.get(f"{self.events_url}{event['id']}/")
+        self.assertEqual(event_response.data["seats_available"], 16)
 
     def test_other_user_cannot_cancel_someone_elses_booking(self):
         event = self._create_event_as_admin("EVT-BKG-106", seats_available=20)

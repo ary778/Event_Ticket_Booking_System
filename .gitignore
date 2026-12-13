@@ -2,6 +2,10 @@
 __pycache__/
 *.py[cod]
 .env
-db.sqlite3
 .vscode/
 .idea/
+.neon
+node_modules/
+.env.local
+.env.test.local
+.env.test.local
