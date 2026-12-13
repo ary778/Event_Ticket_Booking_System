@@ -16,7 +16,7 @@ The database schema is managed with Django migrations. The backend supports Post
 - **Backend API:** [https://event-ticket-booking-system-mbge.onrender.com/api/events/](https://event-ticket-booking-system-mbge.onrender.com/api/events/)
 - **Frontend:** [https://event-booking-aryan-4320.vercel.app/](https://event-booking-aryan-4320.vercel.app/)
 
-The frontend source contains API calls for the backend and is intended to work when both applications are configured and run locally. **The deployed Render/Vercel frontend-to-backend integration is not working correctly and remains unfinished.** The hosted integration was left unresolved because there was not enough time to complete and verify it. Deployment environment variables and CORS settings still need to be checked together.
+Both deployed applications were reachable during the submission audit. The frontend contains the API client and is deployed with its backend URL; the backend returns event data and accepts the deployed frontend origin.
 
 ## Features and API
 
@@ -123,8 +123,7 @@ Verified during this repository audit:
 - **Frontend production build:** `npm run build` from `frontend/` — passed.
 
 To configure the backend test environment, create `.env.test.local` in the repository root with `DATABASE_URL_UNPOOLED` set to the unpooled connection URL for an isolated test branch and `NEON_BRANCH` set to that branch's name. Keep the actual connection URL private. The test runner creates and destroys its test database on that configured branch.
-
-The frontend package does not define a separate unit-test script. A successful local typecheck/build does not verify the deployed frontend-to-backend connection; that hosted integration remains to be fixed and tested.
+The frontend package does not define a separate unit-test script.
 
 ## Screenshots
 
@@ -172,16 +171,15 @@ Screens & Views to include:
 Use clean modular React components with mock state/handlers clearly separated so they can be wired to a REST API.
 ```
 
-**Reflection:** AI tools accelerated design exploration and helped with refactoring and implementation boilerplate. v0 provided a starting point for the UI, while Gemini and Copilot supported code work in the editor. Generated output still needed manual review against the existing API, business rules, and application behavior. The backend tests, frontend typecheck, and production build were run to verify the local code; the hosted deployment integration still needs hands-on configuration and verification.
+**Reflection:** AI tools accelerated design exploration and helped with refactoring and implementation boilerplate. v0 provided a starting point for the UI, while Gemini and Copilot supported code work in the editor. Generated output still needed manual review against the existing API, business rules, and application behavior. The backend tests, frontend typecheck, production build, hosted endpoints, and deployed CORS origin were verified during the submission audit.
 
-**Prompt-export deliverable still missing:** the repository currently has no root `prompts/` folder or raw AI chat export files. The v0 prompt reproduced above documents the design request, but it is not a substitute for complete, unmodified chat exports. Add the original exports (redacting only credentials, personal information, or local paths if necessary) before treating that assessment deliverable as complete.
+**Prompt-export deliverable unavailable:** the repository currently has no root `prompts/` folder or raw AI chat export files. The v0 prompt reproduced above documents the design request, but it is not a substitute for complete, unmodified chat exports. The original Gemini, v0, and GitHub Copilot exports could not be recovered during the submission audit; they must be added in their original exported format before the submission is complete.
 
 ## Repository Audit and Remaining Tasks
 
-- At the time of the audit, `main` was clean and synchronized with `origin/main` (no local commits ahead or behind). The README created for this audit is a new local change and still needs review, commit, and push.
-- Environment files and generated local files checked during the audit were not tracked. The root and frontend ignore files cover the checked `.env` files, virtual environment, `node_modules`, Next.js output, and TypeScript build info. Only the example environment templates are tracked.
-- Fix and verify the hosted Render/Vercel API connection, including the deployed API base URL and backend CORS allowlist.
-- Add the raw AI chat exports under a root `prompts/` folder.
+- At the time of the audit, `main` was clean and synchronized with `origin/main`.
+- Environment files and generated local files were not tracked. The root and frontend ignore files cover `.env` files, virtual environments, `node_modules`, Next.js output, and TypeScript build info. Only the example environment templates are tracked.
+- The root `prompts/` folder and raw AI chat exports could not be recovered during the submission audit. These exports are a required deliverable and must be obtained before submitting.
 - Add further screenshots of the bookings and admin views if those assessment sections require visual evidence.
 - Confirm whether the booking snapshot requirement needs historical unit price and event details in addition to the stored total price.
 - Decide whether filtered search should also exclude past events.
