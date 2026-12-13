@@ -1,16 +1,11 @@
-from django.db import transaction
-from django.db.models import F
-from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from events.models import Event
-
 from .models import Booking
 from .serializers import BookingCreateSerializer, BookingSerializer
+from .services import cancel_booking, create_booking
 
 
 class BookEventView(APIView):
@@ -21,25 +16,7 @@ class BookEventView(APIView):
         request_serializer.is_valid(raise_exception=True)
         tickets = request_serializer.validated_data['tickets']
 
-        with transaction.atomic():
-            event = get_object_or_404(
-                Event.objects.select_for_update(),
-                pk=event_id,
-            )
-            updated = Event.objects.filter(
-                pk=event.pk,
-                seats_available__gte=tickets,
-            ).update(seats_available=F('seats_available') - tickets)
-            if not updated:
-                raise ValidationError(
-                    {'tickets': 'Not enough seats are available.'}
-                )
-
-            booking = Booking.objects.create(
-                user=request.user,
-                event=event,
-                tickets=tickets,
-            )
+        booking = create_booking(request.user, event_id, tickets)
 
         return Response(
             BookingSerializer(booking).data,
@@ -59,23 +36,7 @@ class CancelBookingView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def post(self, request, booking_id):
-        with transaction.atomic():
-            booking = get_object_or_404(
-                Booking.objects.select_for_update(),
-                pk=booking_id,
-            )
-            if booking.user_id != request.user.id:
-                raise PermissionDenied(
-                    'You do not have permission to cancel this booking.'
-                )
-
-            if not booking.is_cancelled:
-                event = Event.objects.select_for_update().get(pk=booking.event_id)
-                Event.objects.filter(pk=event.pk).update(
-                    seats_available=F('seats_available') + booking.tickets
-                )
-                booking.is_cancelled = True
-                booking.save(update_fields=('is_cancelled',))
+        booking = cancel_booking(booking_id, request.user)
 
         return Response(
             BookingSerializer(booking).data,
